@@ -1,0 +1,112 @@
+# CLI & TypeScript SDK Reference
+
+## CLI Commands
+
+After `npm run build`, invoke via `node dist/cli.js <command>` (or `kite-x402-sentinel <command>` when installed globally / via `npx`).
+
+### 1. `validate <manifestPath>`
+Validates a Kite x402 `service.yaml` manifest offline.
+
+- `--format <text|json>`: Output format (default: `text`).
+- `--strict`: Exit with code `1` if warnings are present.
+- **Exit codes**: `0` valid; `1` validation error (or warning in `--strict` mode).
+
+```bash
+node dist/cli.js validate examples/sample-service.yaml --format json
+```
+
+### 2. `audit <manifestPath>`
+Runs an end-to-end compliance audit: manifest validation, `/healthz`, Pieverse Facilitator `/v2/supported`, HTTP `402` + `PAYMENT-REQUIRED` check on each endpoint, and optional Kite RPC check.
+
+- `-e, --endpoint <path>`: Audit only a single endpoint path.
+- `--facilitator <url>`: Override Pieverse Facilitator base URL (default: `https://facilitator.pieverse.io/v2`).
+- `--rpc`: Also execute read-only Kite Chain JSON-RPC verification via `viem`.
+- `--rpc-url <url>`: Override Kite RPC endpoint.
+- `-f, --format <text|json|markdown>`: Report format (default: `text`).
+- `--strict`: Exit `1` on warnings as well as failures.
+- **Exit codes**: `0` pass; `1` failure (or warning in `--strict` mode).
+
+```bash
+node dist/cli.js audit examples/sample-service.yaml --format markdown --rpc
+```
+
+### 3. `inspect-challenge <base64Header>`
+Decodes and audits a Base64-encoded x402 `PAYMENT-REQUIRED` header.
+
+- `-n, --network <network>`: Expected Kite network (`eip155:2368` or `eip155:2366`).
+- `-p, --price-usd <amount>`: Expected USD price to verify against atomic units.
+- `-f, --format <text|json>`: Output format (default: `text`).
+
+### 4. `dry-run-pay`
+Evaluates a `PAYMENT-REQUIRED` challenge against `KiteBudgetGuard` and signs + locally verifies an offline EIP-3009 `TransferWithAuthorization` payload.
+
+- `-c, --challenge <base64>` (required): Base64 `PAYMENT-REQUIRED` header.
+- `--max-usd <amount>`: Per-request USD cap (default: `0.10`).
+- `--max-daily-usd <amount>`: Rolling 24h USD cap (default: `1.00`).
+- `-n, --network <network>`: Permitted Kite network (default: `eip155:2368`).
+- `--allow-pay-to <address>`: Optional allowed recipient EVM address.
+- **Exit codes**: `0` signed & verified locally; `1` invalid challenge; `2` blocked by `BudgetPolicyError`.
+
+### 5. `rpc-check`
+Performs read-only Kite Chain JSON-RPC checks (`eth_chainId`, `eth_blockNumber`, ERC-20 `name`/`decimals`, and optional `balanceOf`).
+
+- `-n, --network <network>`: `eip155:2368` (default) or `eip155:2366`.
+- `--rpc-url <url>`: Custom RPC URL.
+- `-a, --address <evmAddress>`: Optional EVM address to query settlement token balance.
+
+---
+
+## TypeScript SDK Usage
+
+```ts
+import {
+  KiteBudgetGuard,
+  BudgetPolicyError,
+  parseAndAuditChallenge,
+  validateManifestYaml,
+  auditService,
+  inspectKiteRpc,
+} from 'kite-x402-sentinel';
+
+// 1. Validate a service.yaml manifest
+const manifestResult = validateManifestYaml(rawYaml);
+
+// 2. Audit an x402 PAYMENT-REQUIRED header
+const challengeAudit = parseAndAuditChallenge(paymentRequiredHeader, {
+  expectedNetwork: 'eip155:2368',
+  expectedPriceUsd: '0.005',
+});
+
+// 3. Enforce Agent spending policy and sign EIP-3009 authorization
+const guard = new KiteBudgetGuard({
+  allowedNetworks: ['eip155:2368'],
+  maxPerRequestUsd: '0.05',
+  maxDailyUsd: '0.50',
+  allowedPayTo: ['0x2222222222222222222222222222222222222222'],
+});
+
+if (challengeAudit.valid && challengeAudit.challenge?.accepts[0]) {
+  try {
+    const auth = await guard.authorizePayment(challengeAudit.challenge.accepts[0], {
+      dryRun: true,
+    });
+    console.log('Verified locally:', auth.signatureVerifiedLocally, auth.from);
+  } catch (err) {
+    if (err instanceof BudgetPolicyError) {
+      console.error('Blocked by budget policy:', err.code, err.message);
+    }
+  }
+}
+```
+
+### `BudgetPolicyError` Error Codes
+
+| Code | Meaning |
+| --- | --- |
+| `NETWORK_NOT_ALLOWED` | Challenge network is not in `allowedNetworks` |
+| `RECIPIENT_NOT_ALLOWED` | Challenge `payTo` is not in `allowedPayTo` |
+| `EXCEEDS_PER_REQUEST_CAP` | Payment amount exceeds `maxPerRequestUsd` |
+| `EXCEEDS_DAILY_CAP` | Cumulative rolling 24h spend would exceed `maxDailyUsd` |
+| `REPLAYED_NONCE` | Supplied 32-byte nonce was already used on this network |
+| `INVALID_TIMEOUT` | Challenge `maxTimeoutSeconds` is non-positive or non-finite |
+| `INVALID_POLICY` | Constructor received invalid policy configuration |
