@@ -45,6 +45,7 @@ Evaluates a `PAYMENT-REQUIRED` challenge against `KiteBudgetGuard` and signs + l
 - `--max-daily-usd <amount>`: Rolling 24h USD cap (default: `1.00`).
 - `-n, --network <network>`: Permitted Kite network (default: `eip155:2368`).
 - `--allow-pay-to <address>`: Optional allowed recipient EVM address.
+- `--state-file <path>`: Optional JSON file path (`FileSpendStore`) to persist rolling 24h spend and used nonces across CLI runs.
 - **Exit codes**: `0` signed & verified locally; `1` invalid challenge; `2` blocked by `BudgetPolicyError`.
 
 ### 5. `rpc-check`

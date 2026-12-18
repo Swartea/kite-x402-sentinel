@@ -2,6 +2,13 @@
 
 All notable changes to `kite-x402-sentinel` are documented in this file.
 
+## [0.2.0] - 2026-12-18
+
+### Added
+- `SpendStore` abstraction with `MemorySpendStore` and atomic `FileSpendStore` (`0o600` permissions, temp-file rename) for cross-process 24h spend and replay-safe nonce persistence.
+- `--state-file <path>` flag on `kite-x402-sentinel dry-run-pay` to enforce rolling daily budgets across separate CLI invocations.
+- Persistent store unit tests (`tests/spend-store.test.ts`) and real CLI subprocess integration tests (`tests/cli.test.ts`).
+
 ## [0.1.0] - 2026-12-17
 
 ### Added

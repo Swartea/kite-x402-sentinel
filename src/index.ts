@@ -48,4 +48,11 @@ export {
   type SignedAuthorizationResult,
 } from './wallet/budget-guard.js';
 
+export {
+  FileSpendStore,
+  MemorySpendStore,
+  type SpendRecord,
+  type SpendStore,
+} from './wallet/spend-store.js';
+
 export { formatAuditReport, type OutputFormat } from './report/formatter.js';

@@ -13,6 +13,7 @@ import {
   type KiteNetworkId,
 } from '../kite/networks.js';
 import type { X402AcceptOption } from '../protocol/challenge.js';
+import { MemorySpendStore, type SpendStore } from './spend-store.js';
 
 export const EIP3009_TRANSFER_WITH_AUTHORIZATION_TYPES = {
   TransferWithAuthorization: [
@@ -68,13 +69,6 @@ export class BudgetPolicyError extends Error {
   }
 }
 
-interface SpendRecord {
-  timestampMs: number;
-  network: KiteNetworkId;
-  amountAtomic: bigint;
-  nonce: Hex;
-}
-
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -85,13 +79,14 @@ export class KiteBudgetGuard {
   private readonly allowedNetworks: Set<KiteNetworkId>;
   private readonly allowedPayTo: Set<string> | null;
   private readonly maxValiditySeconds: number;
-  private readonly history: SpendRecord[] = [];
-  private readonly usedNonces = new Set<string>();
+  private readonly store: SpendStore;
 
   constructor(
     private readonly policy: BudgetPolicyConfig,
     private readonly now: () => number = () => Date.now(),
+    store: SpendStore = new MemorySpendStore(),
   ) {
+    this.store = store;
     if (!policy.allowedNetworks.length) {
       throw new BudgetPolicyError('INVALID_POLICY', 'allowedNetworks must contain at least one Kite network');
     }
@@ -117,16 +112,10 @@ export class KiteBudgetGuard {
     this.maxValiditySeconds = maxValidity;
   }
 
-  private pruneHistory(nowMs: number): void {
-    const cutoff = nowMs - ONE_DAY_MS;
-    while (this.history.length > 0 && this.history[0]!.timestampMs < cutoff) {
-      this.history.shift();
-    }
-  }
-
   public getRollingDailySpendAtomic(network: KiteNetworkId): bigint {
-    this.pruneHistory(this.now());
-    return this.history
+    const cutoff = this.now() - ONE_DAY_MS;
+    return this.store
+      .getRecords(cutoff)
       .filter((entry) => entry.network === network)
       .reduce((acc, entry) => acc + entry.amountAtomic, 0n);
   }
@@ -170,7 +159,6 @@ export class KiteBudgetGuard {
     }
 
     const nowMs = this.now();
-    this.pruneHistory(nowMs);
     const spentToday = this.getRollingDailySpendAtomic(option.network);
     if (spentToday + option.amountAtomic > maxDailyAtomic) {
       throw new BudgetPolicyError(
@@ -186,8 +174,7 @@ export class KiteBudgetGuard {
 
     const nonce: Hex =
       options.nonce ?? (`0x${crypto.randomBytes(32).toString('hex')}` as Hex);
-    const nonceKey = `${option.network}:${nonce.toLowerCase()}`;
-    if (this.usedNonces.has(nonceKey)) {
+    if (this.store.hasNonce(option.network, nonce)) {
       throw new BudgetPolicyError('REPLAYED_NONCE', `Nonce ${nonce} has already been used on ${option.network}`);
     }
 
@@ -233,13 +220,15 @@ export class KiteBudgetGuard {
     const signatureVerifiedLocally = recoveredSigner.toLowerCase() === account.address.toLowerCase();
 
     // Commit spend & nonce only after successful local verification
-    this.usedNonces.add(nonceKey);
-    this.history.push({
-      timestampMs: nowMs,
-      network: option.network,
-      amountAtomic: option.amountAtomic,
-      nonce,
-    });
+    this.store.recordSpend(
+      {
+        timestampMs: nowMs,
+        network: option.network,
+        amountAtomic: option.amountAtomic,
+        nonce,
+      },
+      nowMs - ONE_DAY_MS,
+    );
 
     const paymentPayload = {
       x402Version: 2,

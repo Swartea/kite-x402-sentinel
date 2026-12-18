@@ -25,6 +25,8 @@ npm run check
 | `tests/challenge.test.ts` | Valid Kite Testnet x402 v2 challenge parsing, wrong settlement asset detection, price mismatch, EIP-712 domain name mismatch, and invalid/empty Base64 rejection |
 | `tests/budget-guard.test.ts` | Real EIP-3009 `TransferWithAuthorization` signing & `recoverTypedDataAddress` local verification, per-request cap, rolling 24h cap + window reset, `payTo` allowlist, and nonce replay prevention |
 | `tests/audit-e2e.test.ts` | Real local Node HTTP server simulating `/healthz`, Facilitator `/v2/supported`, HTTP 402 + `PAYMENT-REQUIRED` endpoints, unguarded HTTP 200 failure detection, and JSON/Markdown report formatting |
+| `tests/spend-store.test.ts` | Cross-instance `FileSpendStore` rolling 24h budget persistence, persisted nonce replay rejection, and corrupted state-file failure handling |
+| `tests/cli.test.ts` | Real CLI subprocess tests for `validate --format json` and persistent `dry-run-pay --state-file` budget enforcement (exit code `2`) |
 
 ## CI / GitHub Actions Integration
 

@@ -13,6 +13,7 @@ import { parseAndAuditChallenge } from './protocol/challenge.js';
 import { auditService } from './protocol/probe.js';
 import { formatAuditReport, type OutputFormat } from './report/formatter.js';
 import { BudgetPolicyError, KiteBudgetGuard } from './wallet/budget-guard.js';
+import { FileSpendStore, MemorySpendStore } from './wallet/spend-store.js';
 
 function parseOutputFormat(value: string): OutputFormat {
   if (value === 'text' || value === 'json' || value === 'markdown') {
@@ -26,7 +27,7 @@ export function createCli(): Command {
   program
     .name('kite-x402-sentinel')
     .description('Compliance auditor, x402 verifier, and EIP-3009 budget guard for KiteAI')
-    .version('0.1.0');
+    .version('0.2.0');
 
   program
     .command('validate')
@@ -158,6 +159,7 @@ export function createCli(): Command {
     .option('--max-daily-usd <amount>', 'Max rolling 24h USD budget', '1.00')
     .option('-n, --network <network>', 'Permitted Kite network', 'eip155:2368')
     .option('--allow-pay-to <address>', 'Optional permitted recipient EVM address')
+    .option('--state-file <path>', 'Optional JSON file path to persist rolling 24h spend & nonces across runs')
     .action(
       async (opts: {
         challenge: string;
@@ -165,6 +167,7 @@ export function createCli(): Command {
         maxDailyUsd: string;
         network: string;
         allowPayTo?: string;
+        stateFile?: string;
       }) => {
         const networkCfg = getKiteNetworkConfig(opts.network);
         const audit = parseAndAuditChallenge(opts.challenge, { expectedNetwork: networkCfg.id });
@@ -187,12 +190,17 @@ export function createCli(): Command {
         const envKey = process.env.KITE_SANDBOX_PRIVATE_KEY?.trim();
         const privateKey = envKey && /^0x[0-9a-fA-F]{64}$/.test(envKey) ? (envKey as Hex) : undefined;
 
-        const guard = new KiteBudgetGuard({
-          allowedNetworks: [networkCfg.id],
-          maxPerRequestUsd: opts.maxUsd,
-          maxDailyUsd: opts.maxDailyUsd,
-          allowedPayTo,
-        });
+        const store = opts.stateFile ? new FileSpendStore(opts.stateFile) : new MemorySpendStore();
+        const guard = new KiteBudgetGuard(
+          {
+            allowedNetworks: [networkCfg.id],
+            maxPerRequestUsd: opts.maxUsd,
+            maxDailyUsd: opts.maxDailyUsd,
+            allowedPayTo,
+          },
+          () => Date.now(),
+          store,
+        );
 
         try {
           const signed = await guard.authorizePayment(audit.challenge.accepts[0], {

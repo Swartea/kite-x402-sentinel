@@ -97,7 +97,7 @@ See [`.env.example`](.env.example) for all supported variables (`KITE_NETWORK`, 
 
 - **`dry-run-pay` does not broadcast or settle on-chain**: It constructs and cryptographically verifies an EIP-3009 `TransferWithAuthorization` signature locally using an ephemeral key (or `KITE_SANDBOX_PRIVATE_KEY`). Output explicitly records `mode: "dry-run"` and never claims on-chain settlement.
 - **`rpc-check` is strictly read-only**: It only executes `eth_chainId`, `eth_blockNumber`, and ERC-20 view calls (`name`, `decimals`, `balanceOf`).
-- **In-memory budget state**: `KiteBudgetGuard` tracks rolling 24h spend and used nonces in process memory; persistent multi-process storage is planned for a future release.
+- **Persistent or in-memory budget state**: `KiteBudgetGuard` defaults to in-memory tracking (`MemorySpendStore`) and supports durable single-host JSON persistence via `FileSpendStore` / `--state-file <path>`; distributed multi-host locking is not yet implemented.
 
 ---
 
