@@ -2,6 +2,12 @@
 
 All notable changes to `kite-x402-sentinel` are documented in this file.
 
+## [0.4.0] - 2026-12-20
+
+### Added
+- Recursive batch manifest directory validator (`validateManifestDirectory` / `kite-x402-sentinel validate-dir <dir>`) to audit entire `services/` registry trees and detect cross-file duplicate service names.
+- Unit tests in `tests/directory-validator.test.ts` covering nested valid directories, duplicate name collisions, and empty directories.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

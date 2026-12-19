@@ -15,6 +15,12 @@ export {
 } from './kite/networks.js';
 
 export {
+  validateManifestDirectory,
+  type DirectoryManifestEntry,
+  type DirectoryValidationReport,
+} from './manifest/directory.js';
+
+export {
   ServiceEndpointSchema,
   ServiceManifestSchema,
   validateManifestYaml,

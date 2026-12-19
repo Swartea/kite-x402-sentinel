@@ -8,6 +8,7 @@ import {
   normalizeKiteNetwork,
   type KiteNetworkId,
 } from './kite/networks.js';
+import { validateManifestDirectory } from './manifest/directory.js';
 import { validateManifestYaml } from './manifest/validator.js';
 import { parseAndAuditChallenge } from './protocol/challenge.js';
 import { auditService } from './protocol/probe.js';
@@ -27,7 +28,7 @@ export function createCli(): Command {
   program
     .name('kite-x402-sentinel')
     .description('Compliance auditor, x402 verifier, and EIP-3009 budget guard for KiteAI')
-    .version('0.3.0');
+    .version('0.4.0');
 
   program
     .command('validate')
@@ -56,6 +57,41 @@ export function createCli(): Command {
       }
 
       if (!result.valid || (opts.strict && hasWarnings)) {
+        process.exitCode = 1;
+      }
+    });
+
+  program
+    .command('validate-dir')
+    .description('Recursively validate all service.yaml manifests in a directory and detect name collisions')
+    .argument('<directoryPath>', 'Root directory containing service.yaml files (e.g. services/)')
+    .option('-f, --format <format>', 'Output format (text|json)', 'text')
+    .option('--strict', 'Exit with non-zero status on warnings as well as errors', false)
+    .action((directoryPath: string, opts: { format: string; strict: boolean }) => {
+      const report = validateManifestDirectory(directoryPath);
+      const hasWarnings =
+        report.crossManifestIssues.some((i) => i.severity === 'warning') ||
+        report.entries.some((e) => e.result.issues.some((i) => i.severity === 'warning'));
+
+      if (opts.format === 'json') {
+        console.log(JSON.stringify(report, null, 2));
+      } else {
+        console.log(
+          `${report.valid ? '[PASS]' : '[FAIL]'} Scanned ${report.scannedFiles} manifest(s): ${report.validCount} valid, ${report.invalidCount} invalid`,
+        );
+        for (const entry of report.entries) {
+          const status = entry.result.valid ? 'PASS' : 'FAIL';
+          console.log(`  [${status}] ${entry.relativePath}`);
+          for (const issue of entry.result.issues) {
+            console.log(`    [${issue.severity.toUpperCase()}] ${issue.path}: ${issue.message}`);
+          }
+        }
+        for (const issue of report.crossManifestIssues) {
+          console.log(`  [${issue.severity.toUpperCase()}] ${issue.path}: ${issue.message}`);
+        }
+      }
+
+      if (!report.valid || (opts.strict && hasWarnings)) {
         process.exitCode = 1;
       }
     });

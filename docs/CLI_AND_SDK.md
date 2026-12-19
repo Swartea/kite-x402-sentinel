@@ -15,6 +15,16 @@ Validates a Kite x402 `service.yaml` manifest offline.
 node dist/cli.js validate examples/sample-service.yaml --format json
 ```
 
+### 1b. `validate-dir <directoryPath>`
+Recursively scans a directory (e.g., `kite-x402-services/services/`) for all `service.yaml` / `service.yml` files, validates each manifest, and detects cross-file duplicate service names.
+
+- `--format <text|json>`: Output format (default: `text`).
+- `--strict`: Exit with code `1` on warnings as well as errors.
+
+```bash
+node dist/cli.js validate-dir ./services --format json
+```
+
 ### 2. `audit <manifestPath>`
 Runs an end-to-end compliance audit: manifest validation, `/healthz`, Pieverse Facilitator `/v2/supported`, HTTP `402` + `PAYMENT-REQUIRED` check on each endpoint, and optional Kite RPC check.
 
