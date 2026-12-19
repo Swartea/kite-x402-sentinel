@@ -27,6 +27,7 @@ npm run check
 | `tests/audit-e2e.test.ts` | Real local Node HTTP server simulating `/healthz`, Facilitator `/v2/supported`, HTTP 402 + `PAYMENT-REQUIRED` endpoints, unguarded HTTP 200 failure detection, and JSON/Markdown report formatting |
 | `tests/spend-store.test.ts` | Cross-instance `FileSpendStore` rolling 24h budget persistence, persisted nonce replay rejection, and corrupted state-file failure handling |
 | `tests/cli.test.ts` | Real CLI subprocess tests for `validate --format json` and persistent `dry-run-pay --state-file` budget enforcement (exit code `2`) |
+| `tests/sarif-report.test.ts` | SARIF 2.1.0 report schema, rule metadata, severity mapping (`error`/`warning`), and passing-check filtering |
 
 ## CI / GitHub Actions Integration
 

@@ -55,4 +55,4 @@ export {
   type SpendStore,
 } from './wallet/spend-store.js';
 
-export { formatAuditReport, type OutputFormat } from './report/formatter.js';
+export { formatAuditReport, type FormatOptions, type OutputFormat } from './report/formatter.js';

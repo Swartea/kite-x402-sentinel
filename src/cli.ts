@@ -16,10 +16,10 @@ import { BudgetPolicyError, KiteBudgetGuard } from './wallet/budget-guard.js';
 import { FileSpendStore, MemorySpendStore } from './wallet/spend-store.js';
 
 function parseOutputFormat(value: string): OutputFormat {
-  if (value === 'text' || value === 'json' || value === 'markdown') {
+  if (value === 'text' || value === 'json' || value === 'markdown' || value === 'sarif') {
     return value;
   }
-  throw new Error(`Invalid output format "${value}". Expected text, json, or markdown.`);
+  throw new Error(`Invalid output format "${value}". Expected text, json, markdown, or sarif.`);
 }
 
 export function createCli(): Command {
@@ -27,7 +27,7 @@ export function createCli(): Command {
   program
     .name('kite-x402-sentinel')
     .description('Compliance auditor, x402 verifier, and EIP-3009 budget guard for KiteAI')
-    .version('0.2.0');
+    .version('0.3.0');
 
   program
     .command('validate')
@@ -68,7 +68,7 @@ export function createCli(): Command {
     .option('--facilitator <url>', 'Override Pieverse Facilitator base URL')
     .option('--rpc', 'Include read-only Kite Chain JSON-RPC verification via viem', false)
     .option('--rpc-url <url>', 'Override Kite RPC URL')
-    .option('-f, --format <format>', 'Output format (text|json|markdown)', 'text')
+    .option('-f, --format <format>', 'Output format (text|json|markdown|sarif)', 'text')
     .option('--strict', 'Exit non-zero on warnings in addition to failures', false)
     .action(
       async (
@@ -91,7 +91,7 @@ export function createCli(): Command {
           includeRpc: opts.rpc,
           rpcUrl: opts.rpcUrl,
         });
-        console.log(formatAuditReport(report, format));
+        console.log(formatAuditReport(report, format, { manifestPath }));
         if (
           report.summary.overallStatus === 'fail' ||
           (opts.strict && report.summary.overallStatus === 'warn')

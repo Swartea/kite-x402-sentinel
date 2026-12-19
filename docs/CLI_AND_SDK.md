@@ -22,7 +22,7 @@ Runs an end-to-end compliance audit: manifest validation, `/healthz`, Pieverse F
 - `--facilitator <url>`: Override Pieverse Facilitator base URL (default: `https://facilitator.pieverse.io/v2`).
 - `--rpc`: Also execute read-only Kite Chain JSON-RPC verification via `viem`.
 - `--rpc-url <url>`: Override Kite RPC endpoint.
-- `-f, --format <text|json|markdown>`: Report format (default: `text`).
+- `-f, --format <text|json|markdown|sarif>`: Report format (default: `text`; `sarif` emits SARIF 2.1.0 for GitHub Code Scanning).
 - `--strict`: Exit `1` on warnings as well as failures.
 - **Exit codes**: `0` pass; `1` failure (or warning in `--strict` mode).
 

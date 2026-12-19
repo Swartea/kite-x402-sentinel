@@ -2,6 +2,12 @@
 
 All notable changes to `kite-x402-sentinel` are documented in this file.
 
+## [0.3.0] - 2026-12-19
+
+### Added
+- SARIF 2.1.0 report output (`audit --format sarif`) in `formatAuditReport` for direct integration with GitHub Code Scanning and CI security workflows.
+- Unit test suite `tests/sarif-report.test.ts` verifying SARIF 2.1.0 structure, rule descriptors, and error/warning finding mapping.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
