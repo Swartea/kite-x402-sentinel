@@ -28,7 +28,7 @@ export function createCli(): Command {
   program
     .name('kite-x402-sentinel')
     .description('Compliance auditor, x402 verifier, and EIP-3009 budget guard for KiteAI')
-    .version('0.4.0');
+    .version('0.5.0');
 
   program
     .command('validate')

@@ -61,4 +61,11 @@ export {
   type SpendStore,
 } from './wallet/spend-store.js';
 
+export {
+  X402ChallengeError,
+  createKiteX402Fetch,
+  type KiteX402FetchOptions,
+  type KiteX402FetchResult,
+} from './wallet/x402-fetch.js';
+
 export { formatAuditReport, type FormatOptions, type OutputFormat } from './report/formatter.js';

@@ -110,6 +110,30 @@ if (challengeAudit.valid && challengeAudit.challenge?.accepts[0]) {
 }
 ```
 
+### Drop-in `createKiteX402Fetch` Wrapper
+
+```ts
+import { createKiteX402Fetch, KiteBudgetGuard, FileSpendStore } from 'kite-x402-sentinel';
+
+const guard = new KiteBudgetGuard(
+  {
+    allowedNetworks: ['eip155:2368'],
+    maxPerRequestUsd: '0.05',
+    maxDailyUsd: '0.50',
+  },
+  () => Date.now(),
+  new FileSpendStore('./.kite-budget-state.json'),
+);
+
+const x402Fetch = createKiteX402Fetch({
+  budgetGuard: guard,
+  expectedNetwork: 'eip155:2368',
+  dryRun: true, // set dryRun: false with a funded testnet privateKey to retry with PAYMENT-SIGNATURE
+});
+
+const { response, authorization } = await x402Fetch('https://your-kite-api.example/v1/forecast');
+```
+
 ### `BudgetPolicyError` Error Codes
 
 | Code | Meaning |

@@ -2,6 +2,12 @@
 
 All notable changes to `kite-x402-sentinel` are documented in this file.
 
+## [0.5.0] - 2026-12-21
+
+### Added
+- `createKiteX402Fetch` and `X402ChallengeError` (`src/wallet/x402-fetch.ts`): drop-in x402 HTTP client wrapper for KiteAI Agents that audits HTTP `402` challenges, enforces `KiteBudgetGuard`, signs EIP-3009 authorizations, and retries with `PAYMENT-SIGNATURE` (with `dryRun` safety mode).
+- End-to-end HTTP integration suite `tests/x402-fetch.test.ts`.
+
 ## [0.4.0] - 2026-12-20
 
 ### Added

@@ -29,6 +29,7 @@ npm run check
 | `tests/cli.test.ts` | Real CLI subprocess tests for `validate --format json` and persistent `dry-run-pay --state-file` budget enforcement (exit code `2`) |
 | `tests/sarif-report.test.ts` | SARIF 2.1.0 report schema, rule metadata, severity mapping (`error`/`warning`), and passing-check filtering |
 | `tests/directory-validator.test.ts` | Recursive `validateManifestDirectory` scanning, cross-file duplicate service name detection, and empty-directory handling |
+| `tests/x402-fetch.test.ts` | End-to-end `createKiteX402Fetch` tests against local HTTP 402 server (pass-through 200, 402 -> sign -> retry 200, `dryRun` stop, over-budget `BudgetPolicyError`, invalid challenge `X402ChallengeError`) |
 
 ## CI / GitHub Actions Integration
 
