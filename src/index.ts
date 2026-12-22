@@ -21,6 +21,14 @@ export {
 } from './manifest/directory.js';
 
 export {
+  DEFAULT_KITE_REGISTRY_REPO,
+  auditRemoteKiteRegistry,
+  type AuditRemoteRegistryOptions,
+  type RemoteRegistryAuditReport,
+  type RemoteRegistryEntry,
+} from './manifest/registry.js';
+
+export {
   ServiceEndpointSchema,
   ServiceManifestSchema,
   validateManifestYaml,

@@ -2,6 +2,12 @@
 
 All notable changes to `kite-x402-sentinel` are documented in this file.
 
+## [0.6.0] - 2026-12-22
+
+### Added
+- Remote official KiteAI registry auditor (`auditRemoteKiteRegistry` / `kite-x402-sentinel audit-registry`) fetching and validating `services/*/service.yaml` directly from `gokite-ai/kite-x402-services` (or a custom GitHub repo/ref).
+- Mocked unit tests in `tests/registry-audit.test.ts` covering remote manifest validation and cross-service duplicate name detection.
+
 ## [0.5.0] - 2026-12-21
 
 ### Added

@@ -1,6 +1,6 @@
 {
   "name": "kite-x402-sentinel",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Compliance auditor, x402 protocol verifier, and EIP-3009 budget-guarded SDK/CLI for the KiteAI agentic payment ecosystem.",
   "type": "module",
   "license": "MIT",

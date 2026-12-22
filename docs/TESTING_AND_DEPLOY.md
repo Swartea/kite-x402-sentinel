@@ -30,6 +30,7 @@ npm run check
 | `tests/sarif-report.test.ts` | SARIF 2.1.0 report schema, rule metadata, severity mapping (`error`/`warning`), and passing-check filtering |
 | `tests/directory-validator.test.ts` | Recursive `validateManifestDirectory` scanning, cross-file duplicate service name detection, and empty-directory handling |
 | `tests/x402-fetch.test.ts` | End-to-end `createKiteX402Fetch` tests against local HTTP 402 server (pass-through 200, 402 -> sign -> retry 200, `dryRun` stop, over-budget `BudgetPolicyError`, invalid challenge `X402ChallengeError`) |
+| `tests/registry-audit.test.ts` | Mocked GitHub API tests for `auditRemoteKiteRegistry` (`gokite-ai/kite-x402-services`) manifest fetching, validation, and duplicate service detection |
 
 ## CI / GitHub Actions Integration
 

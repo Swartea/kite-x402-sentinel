@@ -9,6 +9,7 @@ import {
   type KiteNetworkId,
 } from './kite/networks.js';
 import { validateManifestDirectory } from './manifest/directory.js';
+import { auditRemoteKiteRegistry, DEFAULT_KITE_REGISTRY_REPO } from './manifest/registry.js';
 import { validateManifestYaml } from './manifest/validator.js';
 import { parseAndAuditChallenge } from './protocol/challenge.js';
 import { auditService } from './protocol/probe.js';
@@ -28,7 +29,7 @@ export function createCli(): Command {
   program
     .name('kite-x402-sentinel')
     .description('Compliance auditor, x402 verifier, and EIP-3009 budget guard for KiteAI')
-    .version('0.5.0');
+    .version('0.6.0');
 
   program
     .command('validate')
@@ -94,6 +95,37 @@ export function createCli(): Command {
       if (!report.valid || (opts.strict && hasWarnings)) {
         process.exitCode = 1;
       }
+    });
+
+  program
+    .command('audit-registry')
+    .description('Fetch and validate official KiteAI services/*/service.yaml manifests directly from GitHub')
+    .option('-r, --repo <owner/repo>', 'GitHub registry repository', DEFAULT_KITE_REGISTRY_REPO)
+    .option('--ref <branchOrSha>', 'Git branch, tag, or 40-char commit SHA', 'main')
+    .option('-f, --format <format>', 'Output format (text|json)', 'text')
+    .action(async (opts: { repo: string; ref: string; format: string }) => {
+      const report = await auditRemoteKiteRegistry({
+        repo: opts.repo,
+        ref: opts.ref,
+        githubToken: process.env.GITHUB_TOKEN,
+      });
+      if (opts.format === 'json') {
+        console.log(JSON.stringify(report, null, 2));
+      } else {
+        console.log(
+          `${report.valid ? '[PASS]' : '[FAIL]'} ${report.repo}@${report.ref}: scanned ${report.scannedFiles} manifest(s) (${report.validCount} valid, ${report.invalidCount} invalid)`,
+        );
+        for (const entry of report.entries) {
+          console.log(`  [${entry.result.valid ? 'PASS' : 'FAIL'}] ${entry.path}`);
+          for (const issue of entry.result.issues) {
+            console.log(`    [${issue.severity.toUpperCase()}] ${issue.path}: ${issue.message}`);
+          }
+        }
+        for (const issue of report.crossManifestIssues) {
+          console.log(`  [${issue.severity.toUpperCase()}] ${issue.path}: ${issue.message}`);
+        }
+      }
+      if (!report.valid) process.exitCode = 1;
     });
 
   program

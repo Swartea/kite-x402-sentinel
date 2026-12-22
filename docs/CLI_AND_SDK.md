@@ -25,6 +25,17 @@ Recursively scans a directory (e.g., `kite-x402-services/services/`) for all `se
 node dist/cli.js validate-dir ./services --format json
 ```
 
+### 1c. `audit-registry`
+Fetches and validates all `services/*/service.yaml` manifests directly from `gokite-ai/kite-x402-services` (or a custom GitHub repo/ref).
+
+- `-r, --repo <owner/repo>`: GitHub repository (default: `gokite-ai/kite-x402-services`).
+- `--ref <branchOrSha>`: Branch, tag, or 40-char commit SHA (default: `main`).
+- `-f, --format <text|json>`: Output format (default: `text`).
+
+```bash
+node dist/cli.js audit-registry --repo gokite-ai/kite-x402-services --ref main
+```
+
 ### 2. `audit <manifestPath>`
 Runs an end-to-end compliance audit: manifest validation, `/healthz`, Pieverse Facilitator `/v2/supported`, HTTP `402` + `PAYMENT-REQUIRED` check on each endpoint, and optional Kite RPC check.
 
