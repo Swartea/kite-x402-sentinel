@@ -12,6 +12,7 @@ import { validateManifestDirectory } from './manifest/directory.js';
 import { auditRemoteKiteRegistry, DEFAULT_KITE_REGISTRY_REPO } from './manifest/registry.js';
 import { validateManifestYaml } from './manifest/validator.js';
 import { parseAndAuditChallenge } from './protocol/challenge.js';
+import { discoverWellKnownX402 } from './protocol/discovery.js';
 import { auditService } from './protocol/probe.js';
 import { formatAuditReport, type OutputFormat } from './report/formatter.js';
 import { BudgetPolicyError, KiteBudgetGuard } from './wallet/budget-guard.js';
@@ -29,7 +30,7 @@ export function createCli(): Command {
   program
     .name('kite-x402-sentinel')
     .description('Compliance auditor, x402 verifier, and EIP-3009 budget guard for KiteAI')
-    .version('0.6.0');
+    .version('0.7.0');
 
   program
     .command('validate')
@@ -168,6 +169,36 @@ export function createCli(): Command {
         }
       },
     );
+
+  program
+    .command('discover')
+    .description('Fetch and audit <baseUrl>/.well-known/x402 payment discovery metadata for KiteAI')
+    .argument('<baseUrl>', 'Service base URL (e.g. https://api.example.com)')
+    .option('-n, --network <network>', 'Expected Kite network (eip155:2368 or eip155:2366)')
+    .option('-f, --format <format>', 'Output format (text|json)', 'text')
+    .action(async (baseUrl: string, opts: { network?: string; format: string }) => {
+      let expectedNetwork: KiteNetworkId | undefined;
+      if (opts.network) {
+        const normalized = normalizeKiteNetwork(opts.network);
+        if (!normalized) throw new Error(`Unsupported Kite network: ${opts.network}`);
+        expectedNetwork = normalized;
+      }
+      const result = await discoverWellKnownX402(baseUrl, { expectedNetwork });
+      if (opts.format === 'json') {
+        console.log(JSON.stringify(result, null, 2));
+      } else {
+        console.log(
+          `${result.valid ? '[PASS]' : '[FAIL]'} ${result.discoveryUrl}` +
+            (result.document
+              ? ` (${result.document.service}, ${result.document.network}, ${result.document.endpoints.length} endpoints)`
+              : ''),
+        );
+        for (const issue of result.issues) {
+          console.log(`  [${issue.severity.toUpperCase()}] ${issue.code}: ${issue.message}`);
+        }
+      }
+      if (!result.valid) process.exitCode = 1;
+    });
 
   program
     .command('inspect-challenge')

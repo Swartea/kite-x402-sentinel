@@ -36,6 +36,16 @@ Fetches and validates all `services/*/service.yaml` manifests directly from `gok
 node dist/cli.js audit-registry --repo gokite-ai/kite-x402-services --ref main
 ```
 
+### 1d. `discover <baseUrl>`
+Fetches `<baseUrl>/.well-known/x402` and validates advertised endpoints, Kite network, settlement asset, `payTo`, and atomic amounts.
+
+- `-n, --network <network>`: Expected Kite network (`eip155:2368` or `eip155:2366`).
+- `-f, --format <text|json>`: Output format (default: `text`).
+
+```bash
+node dist/cli.js discover https://api.example.com --network eip155:2368
+```
+
 ### 2. `audit <manifestPath>`
 Runs an end-to-end compliance audit: manifest validation, `/healthz`, Pieverse Facilitator `/v2/supported`, HTTP `402` + `PAYMENT-REQUIRED` check on each endpoint, and optional Kite RPC check.
 

@@ -2,6 +2,12 @@
 
 All notable changes to `kite-x402-sentinel` are documented in this file.
 
+## [0.7.0] - 2026-12-23
+
+### Added
+- `/.well-known/x402` payment discovery generator and auditor (`buildWellKnownX402Document`, `validateWellKnownX402Document`, `discoverWellKnownX402` in `src/protocol/discovery.ts`) plus `kite-x402-sentinel discover <baseUrl>` CLI command.
+- End-to-end HTTP discovery round-trip and validation tests in `tests/discovery.test.ts`.
+
 ## [0.6.0] - 2026-12-22
 
 ### Added

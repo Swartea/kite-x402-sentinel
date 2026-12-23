@@ -47,6 +47,17 @@ export {
 } from './protocol/challenge.js';
 
 export {
+  buildWellKnownX402Document,
+  discoverWellKnownX402,
+  validateWellKnownX402Document,
+  type DiscoverOptions,
+  type DiscoveryAuditResult,
+  type DiscoveryIssue,
+  type WellKnownX402Document,
+  type WellKnownX402Endpoint,
+} from './protocol/discovery.js';
+
+export {
   auditService,
   type AuditCheck,
   type AuditReport,

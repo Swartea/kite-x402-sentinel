@@ -31,6 +31,7 @@ npm run check
 | `tests/directory-validator.test.ts` | Recursive `validateManifestDirectory` scanning, cross-file duplicate service name detection, and empty-directory handling |
 | `tests/x402-fetch.test.ts` | End-to-end `createKiteX402Fetch` tests against local HTTP 402 server (pass-through 200, 402 -> sign -> retry 200, `dryRun` stop, over-budget `BudgetPolicyError`, invalid challenge `X402ChallengeError`) |
 | `tests/registry-audit.test.ts` | Mocked GitHub API tests for `auditRemoteKiteRegistry` (`gokite-ai/kite-x402-services`) manifest fetching, validation, and duplicate service detection |
+| `tests/discovery.test.ts` | Round-trip `service.yaml` -> `/.well-known/x402` generation, live local HTTP discovery audit, and invalid asset/network/`/healthz` rejection |
 
 ## CI / GitHub Actions Integration
 
