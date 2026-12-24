@@ -68,6 +68,16 @@ Decodes and audits a Base64-encoded x402 `PAYMENT-REQUIRED` header.
 - `-p, --price-usd <amount>`: Expected USD price to verify against atomic units.
 - `-f, --format <text|json>`: Output format (default: `text`).
 
+### 3b. `verify-signature <base64Header>`
+Cryptographically verifies a Base64-encoded x402 `PAYMENT-SIGNATURE` header against Kite Chain EIP-3009 `TransferWithAuthorization` typed-data domain parameters and merchant expectations.
+
+- `-n, --network <network>`: Expected Kite network (`eip155:2368` or `eip155:2366`).
+- `--pay-to <address>`: Expected recipient EVM address.
+- `-p, --price-usd <amount>`: Expected USD payment amount.
+- `--now <unixSeconds>`: Override evaluation UNIX timestamp in seconds.
+- `-f, --format <text|json>`: Output format (default: `text`).
+- **Exit codes**: `0` valid & cryptographically verified; `1` invalid or mismatched authorization.
+
 ### 4. `dry-run-pay`
 Evaluates a `PAYMENT-REQUIRED` challenge against `KiteBudgetGuard` and signs + locally verifies an offline EIP-3009 `TransferWithAuthorization` payload.
 

@@ -14,6 +14,7 @@ import { validateManifestYaml } from './manifest/validator.js';
 import { parseAndAuditChallenge } from './protocol/challenge.js';
 import { discoverWellKnownX402 } from './protocol/discovery.js';
 import { auditService } from './protocol/probe.js';
+import { verifyPaymentSignature } from './protocol/signature-verifier.js';
 import { formatAuditReport, type OutputFormat } from './report/formatter.js';
 import { BudgetPolicyError, KiteBudgetGuard } from './wallet/budget-guard.js';
 import { FileSpendStore, MemorySpendStore } from './wallet/spend-store.js';
@@ -30,7 +31,7 @@ export function createCli(): Command {
   program
     .name('kite-x402-sentinel')
     .description('Compliance auditor, x402 verifier, and EIP-3009 budget guard for KiteAI')
-    .version('0.7.0');
+    .version('0.8.0');
 
   program
     .command('validate')
@@ -245,6 +246,82 @@ export function createCli(): Command {
           }
         }
         if (!audit.valid) process.exitCode = 1;
+      },
+    );
+
+  program
+    .command('verify-signature')
+    .description(
+      'Cryptographically verify a Base64-encoded x402 PAYMENT-SIGNATURE header against Kite Chain EIP-3009 domain & merchant rules',
+    )
+    .argument('<base64Header>', 'Base64 PAYMENT-SIGNATURE header value')
+    .option('-n, --network <network>', 'Expected Kite network (eip155:2368 or eip155:2366)')
+    .option('--pay-to <address>', 'Expected recipient EVM address')
+    .option('-p, --price-usd <amount>', 'Expected USD payment amount')
+    .option('--now <unixSeconds>', 'Override current UNIX timestamp in seconds')
+    .option('-f, --format <format>', 'Output format (text|json)', 'text')
+    .action(
+      async (
+        base64Header: string,
+        opts: {
+          network?: string;
+          payTo?: string;
+          priceUsd?: string;
+          now?: string;
+          format: string;
+        },
+      ) => {
+        let expectedNetwork: KiteNetworkId | undefined;
+        if (opts.network) {
+          const normalized = normalizeKiteNetwork(opts.network);
+          if (!normalized) {
+            throw new Error(`Unsupported Kite network: ${opts.network}`);
+          }
+          expectedNetwork = normalized;
+        }
+        if (opts.payTo && !isAddress(opts.payTo)) {
+          throw new Error(`Invalid --pay-to address: ${opts.payTo}`);
+        }
+        let nowSeconds: number | undefined;
+        if (opts.now !== undefined) {
+          if (!/^\d+$/.test(opts.now.trim())) {
+            throw new Error(`Invalid --now UNIX timestamp: ${opts.now}`);
+          }
+          nowSeconds = Number(opts.now.trim());
+        }
+
+        const result = await verifyPaymentSignature(base64Header, {
+          expectedNetwork,
+          expectedPayTo: opts.payTo as Address | undefined,
+          expectedPriceUsd: opts.priceUsd,
+          nowSeconds,
+        });
+
+        if (opts.format === 'json') {
+          console.log(
+            JSON.stringify(
+              result,
+              (_k, v: unknown) => (typeof v === 'bigint' ? v.toString() : v),
+              2,
+            ),
+          );
+        } else {
+          console.log(
+            result.valid
+              ? `[PASS] Verified Kite x402 PAYMENT-SIGNATURE from ${result.recoveredSigner}`
+              : '[FAIL] Invalid PAYMENT-SIGNATURE header',
+          );
+          if (result.parsed) {
+            const auth = result.parsed.authorization;
+            console.log(
+              `  - ${result.parsed.network} | ${auth.valueUsd} USD (${auth.valueAtomic} atomic) | ${auth.from} -> ${auth.to}`,
+            );
+          }
+          for (const issue of result.issues) {
+            console.log(`  [${issue.severity.toUpperCase()}] ${issue.code}: ${issue.message}`);
+          }
+        }
+        if (!result.valid) process.exitCode = 1;
       },
     );
 

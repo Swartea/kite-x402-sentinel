@@ -87,4 +87,14 @@ export {
   type KiteX402FetchResult,
 } from './wallet/x402-fetch.js';
 
+export {
+  DEFAULT_MAX_PAYMENT_SIGNATURE_HEADER_LENGTH,
+  verifyPaymentSignature,
+  type ParsedPaymentAuthorization,
+  type ParsedPaymentSignature,
+  type PaymentSignatureVerificationResult,
+  type SignatureVerificationIssue,
+  type VerifyPaymentSignatureOptions,
+} from './protocol/signature-verifier.js';
+
 export { formatAuditReport, type FormatOptions, type OutputFormat } from './report/formatter.js';

@@ -2,6 +2,12 @@
 
 All notable changes to `kite-x402-sentinel` are documented in this file.
 
+## [0.8.0] - 2026-12-24
+
+### Added
+- Server/facilitator-side `PAYMENT-SIGNATURE` cryptographic verifier (`verifyPaymentSignature` in `src/protocol/signature-verifier.ts`) and `kite-x402-sentinel verify-signature <base64Header>` CLI command, validating header bounds, x402 envelope, `validAfter`/`validBefore` windows, `payTo` & exact atomic amounts, scoped nonce replay protection, and EIP-712 `TransferWithAuthorization` signer recovery on Kite Testnet (`pieUSD`) and Mainnet (`USDC`).
+- Unit, tamper/replay, and CLI subprocess integration tests in `tests/signature-verifier.test.ts`.
+
 ## [0.7.0] - 2026-12-23
 
 ### Added
