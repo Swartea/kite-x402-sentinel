@@ -14,6 +14,10 @@ import { validateManifestYaml } from './manifest/validator.js';
 import { parseAndAuditChallenge } from './protocol/challenge.js';
 import { discoverWellKnownX402 } from './protocol/discovery.js';
 import { auditService } from './protocol/probe.js';
+import {
+  parseAndAuditPaymentResponse,
+  verifySettlementOnKiteRpc,
+} from './protocol/settlement-receipt.js';
 import { verifyPaymentSignature } from './protocol/signature-verifier.js';
 import { formatAuditReport, type OutputFormat } from './report/formatter.js';
 import { BudgetPolicyError, KiteBudgetGuard } from './wallet/budget-guard.js';
@@ -31,7 +35,7 @@ export function createCli(): Command {
   program
     .name('kite-x402-sentinel')
     .description('Compliance auditor, x402 verifier, and EIP-3009 budget guard for KiteAI')
-    .version('0.8.0');
+    .version('0.9.0');
 
   program
     .command('validate')
@@ -322,6 +326,99 @@ export function createCli(): Command {
           }
         }
         if (!result.valid) process.exitCode = 1;
+      },
+    );
+
+  program
+    .command('inspect-receipt')
+    .description(
+      'Decode and audit an x402 PAYMENT-RESPONSE settlement header, with optional Kite Chain ERC-20 Transfer RPC verification',
+    )
+    .argument('<base64Header>', 'Base64 PAYMENT-RESPONSE header value')
+    .option('-n, --network <network>', 'Expected Kite network (eip155:2368 or eip155:2366)')
+    .option('--payer <address>', 'Expected payer EVM address')
+    .option('--pay-to <address>', 'Expected recipient EVM address')
+    .option('-p, --price-usd <amount>', 'Expected USD settlement amount (used with --rpc)')
+    .option('--require-tx-hash', 'Require a 32-byte settlement transaction hash in PAYMENT-RESPONSE', false)
+    .option('--rpc', 'Verify the settlement transaction receipt and ERC-20 Transfer log on Kite RPC', false)
+    .option('--rpc-url <url>', 'Override Kite RPC URL')
+    .option('-f, --format <format>', 'Output format (text|json)', 'text')
+    .action(
+      async (
+        base64Header: string,
+        opts: {
+          network?: string;
+          payer?: string;
+          payTo?: string;
+          priceUsd?: string;
+          requireTxHash: boolean;
+          rpc: boolean;
+          rpcUrl?: string;
+          format: string;
+        },
+      ) => {
+        let expectedNetwork: KiteNetworkId | undefined;
+        if (opts.network) {
+          const normalized = normalizeKiteNetwork(opts.network);
+          if (!normalized) throw new Error(`Unsupported Kite network: ${opts.network}`);
+          expectedNetwork = normalized;
+        }
+        if (opts.payer && !isAddress(opts.payer)) {
+          throw new Error(`Invalid --payer address: ${opts.payer}`);
+        }
+        if (opts.payTo && !isAddress(opts.payTo)) {
+          throw new Error(`Invalid --pay-to address: ${opts.payTo}`);
+        }
+
+        const audit = parseAndAuditPaymentResponse(base64Header, {
+          expectedNetwork,
+          expectedPayer: opts.payer as Address | undefined,
+          expectedPayTo: opts.payTo as Address | undefined,
+          requireTxHash: opts.requireTxHash || opts.rpc,
+        });
+
+        const rpcVerification =
+          opts.rpc && audit.valid && audit.receipt?.txHash
+            ? await verifySettlementOnKiteRpc({
+                network: audit.receipt.network,
+                txHash: audit.receipt.txHash,
+                rpcUrl: opts.rpcUrl,
+                expectedPayer: (opts.payer as Address | undefined) ?? audit.receipt.payer,
+                expectedPayTo: (opts.payTo as Address | undefined) ?? audit.receipt.payTo,
+                expectedPriceUsd: opts.priceUsd,
+              })
+            : undefined;
+
+        const overallValid = audit.valid && (!opts.rpc || rpcVerification?.verified === true);
+
+        if (opts.format === 'json') {
+          console.log(JSON.stringify({ valid: overallValid, audit, rpcVerification }, null, 2));
+        } else {
+          console.log(
+            overallValid
+              ? `[PASS] Valid Kite x402 PAYMENT-RESPONSE (${audit.receipt?.status} on ${audit.receipt?.network})`
+              : '[FAIL] Invalid or unverified PAYMENT-RESPONSE receipt',
+          );
+          if (audit.receipt?.txHash) {
+            console.log(`  - txHash: ${audit.receipt.txHash} (${audit.receipt.explorerUrl})`);
+          }
+          for (const issue of audit.issues) {
+            console.log(`  [${issue.severity.toUpperCase()}] ${issue.code}: ${issue.message}`);
+          }
+          if (rpcVerification) {
+            if (rpcVerification.matchedTransfer) {
+              const t = rpcVerification.matchedTransfer;
+              console.log(
+                `  [RPC] Verified ${t.tokenSymbol} Transfer: ${t.valueUsd} USD (${t.valueAtomic} atomic) ${t.from} -> ${t.to} (block #${rpcVerification.blockNumber})`,
+              );
+            }
+            for (const issue of rpcVerification.issues) {
+              console.log(`  [RPC ${issue.severity.toUpperCase()}] ${issue.code}: ${issue.message}`);
+            }
+          }
+        }
+
+        if (!overallValid) process.exitCode = 1;
       },
     );
 

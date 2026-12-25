@@ -82,6 +82,7 @@ export {
 
 export {
   X402ChallengeError,
+  X402PaymentResponseError,
   createKiteX402Fetch,
   type KiteX402FetchOptions,
   type KiteX402FetchResult,
@@ -96,5 +97,17 @@ export {
   type SignatureVerificationIssue,
   type VerifyPaymentSignatureOptions,
 } from './protocol/signature-verifier.js';
+
+export {
+  DEFAULT_MAX_PAYMENT_RESPONSE_HEADER_LENGTH,
+  parseAndAuditPaymentResponse,
+  verifySettlementOnKiteRpc,
+  type OnChainSettlementVerification,
+  type ParsedPaymentResponse,
+  type PaymentResponseAuditOptions,
+  type PaymentResponseAuditResult,
+  type PaymentResponseIssue,
+  type VerifySettlementRpcOptions,
+} from './protocol/settlement-receipt.js';
 
 export { formatAuditReport, type FormatOptions, type OutputFormat } from './report/formatter.js';

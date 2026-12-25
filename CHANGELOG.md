@@ -2,6 +2,13 @@
 
 All notable changes to `kite-x402-sentinel` are documented in this file.
 
+## [0.9.0] - 2026-12-25
+
+### Added
+- `PAYMENT-RESPONSE` settlement receipt auditor & on-chain Kite Chain ERC-20 `Transfer` log verifier (`parseAndAuditPaymentResponse` and `verifySettlementOnKiteRpc` in `src/protocol/settlement-receipt.ts`) plus `kite-x402-sentinel inspect-receipt <base64Header>` CLI subcommand (`--rpc` optional on-chain verification).
+- Automatic `paymentResponseAudit` decoding and optional strict `verifyPaymentResponse` / `X402PaymentResponseError` enforcement in `createKiteX402Fetch`.
+- Unit, mocked `viem` receipt log verification, HTTP fetch wrapper, and CLI subprocess tests in `tests/settlement-receipt.test.ts`.
+
 ## [0.8.0] - 2026-12-24
 
 ### Added

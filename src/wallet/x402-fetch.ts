@@ -1,6 +1,10 @@
 import type { Hex } from 'viem';
 import type { KiteNetworkId } from '../kite/networks.js';
 import { parseAndAuditChallenge, type ChallengeAuditResult } from '../protocol/challenge.js';
+import {
+  parseAndAuditPaymentResponse,
+  type PaymentResponseAuditResult,
+} from '../protocol/settlement-receipt.js';
 import type { KiteBudgetGuard, SignedAuthorizationResult } from './budget-guard.js';
 
 export class X402ChallengeError extends Error {
@@ -13,6 +17,16 @@ export class X402ChallengeError extends Error {
   }
 }
 
+export class X402PaymentResponseError extends Error {
+  constructor(
+    public readonly audit: PaymentResponseAuditResult,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'X402PaymentResponseError';
+  }
+}
+
 export interface KiteX402FetchOptions {
   budgetGuard: KiteBudgetGuard;
   expectedNetwork?: KiteNetworkId;
@@ -22,6 +36,12 @@ export interface KiteX402FetchOptions {
    * then returns the initial 402 response without sending a paid retry request.
    */
   dryRun?: boolean;
+  /**
+   * When true, requires any paid 2xx retry response to include a valid PAYMENT-RESPONSE
+   * header aligned with the authorized network, payer, and recipient.
+   */
+  verifyPaymentResponse?: boolean;
+  requireSettlementTxHash?: boolean;
   fetchImpl?: typeof fetch;
   onPaymentAuthorized?: (authorization: SignedAuthorizationResult) => void;
 }
@@ -31,6 +51,7 @@ export interface KiteX402FetchResult {
   paymentAttempted: boolean;
   authorization?: SignedAuthorizationResult;
   paymentResponseHeader?: string;
+  paymentResponseAudit?: PaymentResponseAuditResult;
 }
 
 /**
@@ -87,12 +108,32 @@ export function createKiteX402Fetch(options: KiteX402FetchOptions) {
       headers: retryHeaders,
     });
     const paymentResponseHeader = paidResponse.headers.get('payment-response') ?? undefined;
+    const paymentResponseAudit =
+      paymentResponseHeader !== undefined || options.verifyPaymentResponse
+        ? parseAndAuditPaymentResponse(paymentResponseHeader ?? '', {
+            expectedNetwork: authorization.network,
+            expectedPayer: authorization.from,
+            expectedPayTo: authorization.to,
+            requireTxHash: options.requireSettlementTxHash,
+          })
+        : undefined;
+
+    if (options.verifyPaymentResponse && paidResponse.ok && (!paymentResponseAudit || !paymentResponseAudit.valid)) {
+      const details =
+        paymentResponseAudit?.issues.map((i) => `[${i.code}] ${i.message}`).join('; ') ??
+        'Missing PAYMENT-RESPONSE header';
+      throw new X402PaymentResponseError(
+        paymentResponseAudit ?? { valid: false, issues: [] },
+        `Invalid or missing Kite x402 PAYMENT-RESPONSE receipt: ${details}`,
+      );
+    }
 
     return {
       response: paidResponse,
       paymentAttempted: true,
       authorization,
       paymentResponseHeader,
+      paymentResponseAudit,
     };
   };
 }

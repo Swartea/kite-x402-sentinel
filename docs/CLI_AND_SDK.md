@@ -78,6 +78,18 @@ Cryptographically verifies a Base64-encoded x402 `PAYMENT-SIGNATURE` header agai
 - `-f, --format <text|json>`: Output format (default: `text`).
 - **Exit codes**: `0` valid & cryptographically verified; `1` invalid or mismatched authorization.
 
+### 3c. `inspect-receipt <base64Header>`
+Decodes and audits a Base64-encoded x402 `PAYMENT-RESPONSE` settlement receipt header, with optional read-only Kite Chain `eth_getTransactionReceipt` + ERC-20 `Transfer` log verification.
+
+- `-n, --network <network>`: Expected Kite network (`eip155:2368` or `eip155:2366`).
+- `--payer <address>`: Expected payer EVM address.
+- `--pay-to <address>`: Expected recipient EVM address.
+- `-p, --price-usd <amount>`: Expected USD amount when verifying ERC-20 `Transfer` logs with `--rpc`.
+- `--require-tx-hash`: Fail if `PAYMENT-RESPONSE` omits a 32-byte settlement transaction hash.
+- `--rpc`: Verify the settlement transaction receipt and `pieUSD`/`USDC` `Transfer` log on Kite RPC.
+- `--rpc-url <url>`: Override Kite RPC endpoint.
+- `-f, --format <text|json>`: Output format (default: `text`).
+
 ### 4. `dry-run-pay`
 Evaluates a `PAYMENT-REQUIRED` challenge against `KiteBudgetGuard` and signs + locally verifies an offline EIP-3009 `TransferWithAuthorization` payload.
 

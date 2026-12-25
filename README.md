@@ -20,6 +20,7 @@
 | Live `/healthz`, Pieverse Facilitator (`/v2/supported`), HTTP 402 & optional Kite RPC compliance audit | `src/protocol/probe.ts` | `fetch`, Pieverse Facilitator `https://facilitator.pieverse.io/v2/supported`, `inspectKiteRpc` | `npm test -- tests/audit-e2e.test.ts` |
 | Agent-side `KiteBudgetGuard` & EIP-3009 `TransferWithAuthorization` signing + local signature recovery | `src/wallet/budget-guard.ts` | `viem` (`privateKeyToAccount`, `signTypedData`, `recoverTypedDataAddress`) | `npm test -- tests/budget-guard.test.ts` |
 | Merchant/Gateway `PAYMENT-SIGNATURE` cryptographic EIP-3009 verifier & replay/window gatekeeper | `src/protocol/signature-verifier.ts` | `viem` (`recoverTypedDataAddress`, `isAddress`), Kite `pieUSD`/`USDC` EIP-712 domains | `npm test -- tests/signature-verifier.test.ts` |
+| `PAYMENT-RESPONSE` settlement receipt auditor & on-chain Kite ERC-20 `Transfer` log verifier | `src/protocol/settlement-receipt.ts` | `viem` (`getTransactionReceipt`, `parseEventLogs`) on KiteScan / Kite RPC | `npm test -- tests/settlement-receipt.test.ts` |
 
 ---
 
@@ -30,7 +31,8 @@
 3. **x402 Challenge Inspector (`inspect-challenge`)**: Decodes Base64 UTF-8 `PAYMENT-REQUIRED` headers and checks `x402Version`, `scheme`, Kite network, settlement token address, `payTo` address, atomic amount, and EIP-712 `extra.name`/`extra.version`.
 4. **Budget-Guarded EIP-3009 Signer & `createKiteX402Fetch` SDK (`dry-run-pay`)**: Enforces per-request USD caps, rolling 24-hour spend limits, `payTo` allowlists, network locks, and replay-safe 32-byte nonces before signing EIP-3009 typed data and locally verifying the recovered signer via `viem`; includes a drop-in `createKiteX402Fetch` wrapper that automatically handles HTTP `402` -> challenge audit -> budget-guarded signing -> `PAYMENT-SIGNATURE` retry.
 5. **Server-Side `PAYMENT-SIGNATURE` Verifier (`verify-signature`)**: Decodes incoming Base64 `PAYMENT-SIGNATURE` headers, enforces header size limits, validates `validAfter`/`validBefore` windows, recipient `payTo`, exact atomic amounts, and nonce replay sets, and cryptographically recovers the EIP-712 `TransferWithAuthorization` signer against Kite Testnet (`pieUSD`) or Mainnet (`USDC`) domain parameters.
-6. **Read-Only Kite RPC Inspector (`rpc-check`)**: Queries `eth_chainId`, latest block number, settlement ERC-20 `name`/`decimals`, and optional `balanceOf(address)` on Kite Testnet or Mainnet.
+6. **`PAYMENT-RESPONSE` Settlement Receipt Inspector (`inspect-receipt`)**: Decodes and audits x402 `PAYMENT-RESPONSE` headers (`status`/`success`, Kite network, 32-byte `txHash`, KiteScan URL, `payer`/`payTo` alignment), integrates optional strict receipt verification into `createKiteX402Fetch`, and supports read-only Kite RPC `eth_getTransactionReceipt` + ERC-20 `Transfer` event verification (`--rpc`).
+7. **Read-Only Kite RPC Inspector (`rpc-check`)**: Queries `eth_chainId`, latest block number, settlement ERC-20 `name`/`decimals`, and optional `balanceOf(address)` on Kite Testnet or Mainnet.
 
 ---
 
