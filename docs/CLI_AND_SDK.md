@@ -108,6 +108,16 @@ Performs read-only Kite Chain JSON-RPC checks (`eth_chainId`, `eth_blockNumber`,
 - `--rpc-url <url>`: Custom RPC URL.
 - `-a, --address <evmAddress>`: Optional EVM address to query settlement token balance.
 
+### 6. `serve-mock <manifestPath>`
+Starts a local spec-compliant Kite x402 sandbox HTTP server directly from a `service.yaml` manifest, automatically serving `/healthz`, `/.well-known/x402`, and EIP-3009-protected routes.
+
+- `-p, --port <port>`: Port to listen on (default: `4020`, `0` for random ephemeral port).
+- `--pay-to <address>`: Merchant recipient EVM address to challenge and verify against.
+
+```bash
+node dist/cli.js serve-mock examples/sample-service.yaml --port 4020 --pay-to 0x2222222222222222222222222222222222222222
+```
+
 ---
 
 ## TypeScript SDK Usage

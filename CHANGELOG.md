@@ -2,6 +2,14 @@
 
 All notable changes to `kite-x402-sentinel` are documented in this file.
 
+## [1.0.0] - 2026-12-26
+
+### Added
+- Web-Standard (`Request -> Response`) Kite x402 Payment Gatekeeper (`createKiteX402Gatekeeper`, `buildPaymentRequiredHeader`, `buildPaymentResponseHeader` in `src/server/gatekeeper.ts`) supporting Cloudflare Workers, Hono, Next.js, and Node.js with cryptographic EIP-3009 verification, nonce replay blocking, `Cache-Control: no-store`, and custom facilitator settlement hooks.
+- Manifest-driven local sandbox server (`startKiteMockServer` / `kite-x402-sentinel serve-mock <manifestPath>`) serving `/healthz`, `/.well-known/x402`, and EIP-3009-gated endpoints directly from `service.yaml`.
+- Full-lifecycle Agent (`createKiteX402Fetch`) <-> Gatekeeper (`createKiteX402Gatekeeper`) <-> Discovery (`discoverWellKnownX402`) end-to-end test suite in `tests/gatekeeper-e2e.test.ts`.
+- Updated `docs/ARCHITECTURE.md`, `docs/CLI_AND_SDK.md`, and `docs/TESTING_AND_DEPLOY.md` for the `v1.0.0` release.
+
 ## [0.9.0] - 2026-12-25
 
 ### Added

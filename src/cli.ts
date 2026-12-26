@@ -20,6 +20,7 @@ import {
 } from './protocol/settlement-receipt.js';
 import { verifyPaymentSignature } from './protocol/signature-verifier.js';
 import { formatAuditReport, type OutputFormat } from './report/formatter.js';
+import { startKiteMockServer } from './server/gatekeeper.js';
 import { BudgetPolicyError, KiteBudgetGuard } from './wallet/budget-guard.js';
 import { FileSpendStore, MemorySpendStore } from './wallet/spend-store.js';
 
@@ -35,7 +36,7 @@ export function createCli(): Command {
   program
     .name('kite-x402-sentinel')
     .description('Compliance auditor, x402 verifier, and EIP-3009 budget guard for KiteAI')
-    .version('0.9.0');
+    .version('1.0.0');
 
   program
     .command('validate')
@@ -531,6 +532,48 @@ export function createCli(): Command {
       if (!result.chainIdMatches || result.settlementAsset.decimalsMatch === false) {
         process.exitCode = 1;
       }
+    });
+
+  program
+    .command('serve-mock')
+    .description(
+      'Start a local spec-compliant Kite x402 sandbox server from a service.yaml manifest (/healthz, /.well-known/x402, and EIP-3009 gated routes)',
+    )
+    .argument('<manifestPath>', 'Path to service.yaml')
+    .option('-p, --port <port>', 'TCP port to listen on (0 for ephemeral)', '4020')
+    .option(
+      '--pay-to <address>',
+      'Merchant EVM address to challenge and verify against',
+      '0x2222222222222222222222222222222222222222',
+    )
+    .action(async (manifestPath: string, opts: { port: string; payTo: string }) => {
+      if (!isAddress(opts.payTo)) {
+        throw new Error(`Invalid --pay-to address: ${opts.payTo}`);
+      }
+      const port = Number(opts.port);
+      if (!Number.isInteger(port) || port < 0 || port > 65535) {
+        throw new Error(`Invalid --port value: ${opts.port}`);
+      }
+      const manifestYaml = fs.readFileSync(manifestPath, 'utf8');
+      const handle = await startKiteMockServer({
+        manifestYaml,
+        payTo: opts.payTo as Address,
+        port,
+      });
+      console.log(
+        `[Kite x402 Sandbox] Serving ${handle.manifest.name} (${handle.manifest.normalizedNetwork}) at ${handle.baseUrl}`,
+      );
+      console.log(`  - Healthcheck: ${handle.baseUrl}/healthz`);
+      console.log(`  - Discovery:   ${handle.baseUrl}/.well-known/x402`);
+      for (const ep of handle.manifest.endpoints) {
+        console.log(`  - Protected:   ${ep.method} ${handle.baseUrl}${ep.path} (${ep.price_usd} USD)`);
+      }
+
+      const shutdown = () => {
+        void handle.close().finally(() => process.exit(0));
+      };
+      process.once('SIGINT', shutdown);
+      process.once('SIGTERM', shutdown);
     });
 
   return program;

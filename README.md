@@ -21,6 +21,7 @@
 | Agent-side `KiteBudgetGuard` & EIP-3009 `TransferWithAuthorization` signing + local signature recovery | `src/wallet/budget-guard.ts` | `viem` (`privateKeyToAccount`, `signTypedData`, `recoverTypedDataAddress`) | `npm test -- tests/budget-guard.test.ts` |
 | Merchant/Gateway `PAYMENT-SIGNATURE` cryptographic EIP-3009 verifier & replay/window gatekeeper | `src/protocol/signature-verifier.ts` | `viem` (`recoverTypedDataAddress`, `isAddress`), Kite `pieUSD`/`USDC` EIP-712 domains | `npm test -- tests/signature-verifier.test.ts` |
 | `PAYMENT-RESPONSE` settlement receipt auditor & on-chain Kite ERC-20 `Transfer` log verifier | `src/protocol/settlement-receipt.ts` | `viem` (`getTransactionReceipt`, `parseEventLogs`) on KiteScan / Kite RPC | `npm test -- tests/settlement-receipt.test.ts` |
+| Web-Standard x402 Gatekeeper (`Request -> Response`) & `service.yaml` local sandbox server | `src/server/gatekeeper.ts` | `verifyPaymentSignature`, Kite `PAYMENT-REQUIRED` / `PAYMENT-RESPONSE` builders | `npm test -- tests/gatekeeper-e2e.test.ts` |
 
 ---
 
@@ -33,6 +34,7 @@
 5. **Server-Side `PAYMENT-SIGNATURE` Verifier (`verify-signature`)**: Decodes incoming Base64 `PAYMENT-SIGNATURE` headers, enforces header size limits, validates `validAfter`/`validBefore` windows, recipient `payTo`, exact atomic amounts, and nonce replay sets, and cryptographically recovers the EIP-712 `TransferWithAuthorization` signer against Kite Testnet (`pieUSD`) or Mainnet (`USDC`) domain parameters.
 6. **`PAYMENT-RESPONSE` Settlement Receipt Inspector (`inspect-receipt`)**: Decodes and audits x402 `PAYMENT-RESPONSE` headers (`status`/`success`, Kite network, 32-byte `txHash`, KiteScan URL, `payer`/`payTo` alignment), integrates optional strict receipt verification into `createKiteX402Fetch`, and supports read-only Kite RPC `eth_getTransactionReceipt` + ERC-20 `Transfer` event verification (`--rpc`).
 7. **Read-Only Kite RPC Inspector (`rpc-check`)**: Queries `eth_chainId`, latest block number, settlement ERC-20 `name`/`decimals`, and optional `balanceOf(address)` on Kite Testnet or Mainnet.
+8. **Web-Standard x402 Payment Gatekeeper & Sandbox Server (`createKiteX402Gatekeeper`, `serve-mock`)**: Framework-agnostic `Request -> Response` middleware for Cloudflare Workers, Hono, Next.js, and Node.js that challenges unpaid requests with Kite `PAYMENT-REQUIRED`, verifies EIP-3009 `PAYMENT-SIGNATURE` headers with nonce replay protection, invokes optional Pieverse Facilitator settlement hooks, and emits `PAYMENT-RESPONSE`; plus a one-command `serve-mock <service.yaml>` local sandbox server.
 
 ---
 

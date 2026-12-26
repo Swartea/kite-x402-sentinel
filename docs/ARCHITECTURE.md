@@ -20,11 +20,18 @@ kite-x402-sentinel/
 │   │   └── validator.ts        # service.yaml YAML 1.2 + Zod + Kite semantic validator
 │   ├── protocol/
 │   │   ├── challenge.ts        # Base64 PAYMENT-REQUIRED parser & Kite compliance checker
-│   │   └── probe.ts            # End-to-end HTTP /healthz, Facilitator, 402 & RPC auditor
+│   │   ├── discovery.ts        # /.well-known/x402 discovery builder & live auditor
+│   │   ├── probe.ts            # End-to-end HTTP /healthz, Facilitator, 402 & RPC auditor
+│   │   ├── settlement-receipt.ts # PAYMENT-RESPONSE auditor & Kite ERC-20 Transfer RPC verifier
+│   │   └── signature-verifier.ts # Cryptographic EIP-3009 PAYMENT-SIGNATURE verifier
 │   ├── report/
-│   │   └── formatter.ts        # Text, JSON, and Markdown report renderers
+│   │   └── formatter.ts        # Text, JSON, Markdown, and SARIF 2.1.0 report renderers
+│   ├── server/
+│   │   └── gatekeeper.ts       # Web-Standard Request -> Response x402 Gatekeeper & mock server
 │   └── wallet/
-│       └── budget-guard.ts     # KiteBudgetGuard & EIP-3009 signing + local recovery
+│       ├── budget-guard.ts     # KiteBudgetGuard & EIP-3009 signing + local recovery
+│       ├── spend-store.ts      # MemorySpendStore & atomic FileSpendStore (24h spend + nonces)
+│       └── x402-fetch.ts       # Drop-in x402 Agent fetch client wrapper
 ├── tests/                      # Vitest unit and local HTTP integration suites
 ├── .env.example                # Safe environment variable template
 ├── CHANGELOG.md

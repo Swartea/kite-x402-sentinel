@@ -110,4 +110,17 @@ export {
   type VerifySettlementRpcOptions,
 } from './protocol/settlement-receipt.js';
 
+export {
+  buildPaymentRequiredHeader,
+  buildPaymentResponseHeader,
+  createKiteX402Gatekeeper,
+  startKiteMockServer,
+  type BuildPaymentRequiredOptions,
+  type GatekeeperSettlementOutcome,
+  type KiteGatekeeperPaymentContext,
+  type KiteMockServerHandle,
+  type KiteX402GatekeeperOptions,
+  type StartKiteMockServerOptions,
+} from './server/gatekeeper.js';
+
 export { formatAuditReport, type FormatOptions, type OutputFormat } from './report/formatter.js';

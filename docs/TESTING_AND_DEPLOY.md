@@ -32,6 +32,9 @@ npm run check
 | `tests/x402-fetch.test.ts` | End-to-end `createKiteX402Fetch` tests against local HTTP 402 server (pass-through 200, 402 -> sign -> retry 200, `dryRun` stop, over-budget `BudgetPolicyError`, invalid challenge `X402ChallengeError`) |
 | `tests/registry-audit.test.ts` | Mocked GitHub API tests for `auditRemoteKiteRegistry` (`gokite-ai/kite-x402-services`) manifest fetching, validation, and duplicate service detection |
 | `tests/discovery.test.ts` | Round-trip `service.yaml` -> `/.well-known/x402` generation, live local HTTP discovery audit, and invalid asset/network/`/healthz` rejection |
+| `tests/signature-verifier.test.ts` | Server-side `PAYMENT-SIGNATURE` EIP-3009 signer recovery (`pieUSD`/`USDC`), tamper detection, expiry/window checks, scoped nonce replay protection, and `verify-signature` CLI |
+| `tests/settlement-receipt.test.ts` | `PAYMENT-RESPONSE` receipt auditing, mocked `viem` `eth_getTransactionReceipt` + ERC-20 `Transfer` log verification, strict `createKiteX402Fetch` receipt guard, and `inspect-receipt` CLI |
+| `tests/gatekeeper-e2e.test.ts` | Full-lifecycle Agent (`createKiteX402Fetch`) <-> Gatekeeper (`createKiteX402Gatekeeper` / `startKiteMockServer`) <-> `/.well-known/x402` discovery handshake, nonce replay rejection, and facilitator settlement hooks |
 
 ## CI / GitHub Actions Integration
 
